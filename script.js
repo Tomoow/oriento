@@ -122,6 +122,42 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 });
 
+// Size a brand logo so all logos look about equally big next to each other:
+// - the same area whatever the shape (a long wordmark gets wider but lower than a compact logo)
+// - somewhat bigger when its letters are thin, somewhat smaller when they are bold
+function sizeBrandLogo(img) {
+    const ratio = img.naturalWidth / img.naturalHeight;
+    if (!ratio || !isFinite(ratio)) return;
+    let area = 3200;      // px² on the 200px wide desktop tile
+    const maxWidth = 200; // px on the 200px wide desktop tile
+    const inkDensity = measureInkDensity(img, ratio);
+    if (inkDensity) {
+        area *= Math.sqrt(0.26 / inkDensity); // 0.26 = density of an average logo
+    }
+    const width = Math.min(Math.sqrt(area * ratio), maxWidth);
+    // Percentage of the tile width, so logos shrink along with the smaller mobile tiles
+    img.style.width = `${(width / 200) * 100}%`;
+}
+
+// Share of a logo's box that is actually drawn: about 0.1 for thin letters, 0.6 for bold ones
+function measureInkDensity(img, ratio) {
+    try {
+        const canvas = document.createElement('canvas');
+        canvas.width = 200;
+        canvas.height = Math.max(1, Math.round(200 / ratio));
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+        let alpha = 0;
+        for (let i = 3; i < pixels.length; i += 4) {
+            alpha += pixels[i];
+        }
+        return alpha / (255 * canvas.width * canvas.height) || null;
+    } catch (e) {
+        return null; // Canvas not readable: size by shape only
+    }
+}
+
 // Load brands from JSON and render carousel
 function loadBrands() {
     const carousel = document.getElementById('brands-carousel');
@@ -198,12 +234,14 @@ function loadBrands() {
                 // Wait for all images to load
                 images.forEach(img => {
                     if (img.complete) {
+                        sizeBrandLogo(img);
                         loadedImages++;
                         if (loadedImages === images.length) {
                             setTimeout(initializeAnimation, 100);
                         }
                     } else {
                         img.addEventListener('load', () => {
+                            sizeBrandLogo(img);
                             loadedImages++;
                             if (loadedImages === images.length) {
                                 setTimeout(initializeAnimation, 100);

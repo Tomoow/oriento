@@ -91,6 +91,14 @@
     {
       "logo": "img/uploads/brand-24.svg",
       "name": "Brand 24"
+    },
+    {
+      "logo": "img/uploads/laurence-delvallez.svg",
+      "name": "Laurence Delvallez"
+    },
+    {
+      "logo": "img/uploads/cluse.svg",
+      "name": "Cluse"
     }
   ]
 }
